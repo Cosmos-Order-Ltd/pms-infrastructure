@@ -1,0 +1,72 @@
+{{- if .Values.backend.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pms-backend
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-backend
+    app.kubernetes.io/name: pms
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+      app: pms-backend
+  template:
+    metadata:
+      labels:
+        app: pms-backend
+    spec:
+      containers:
+      - name: pms-backend
+        image: {{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}
+        command: ["node", "-e", "const http = require('http'); const server = http.createServer((req, res) => { res.writeHead(200, {'Content-Type': 'application/json'}); res.end(JSON.stringify({service: 'pms-backend', status: 'running', port: {{ .Values.backend.port }}, timestamp: new Date().toISOString()})); }); server.listen({{ .Values.backend.port }}, () => console.log('Backend server running on port {{ .Values.backend.port }}'));"]
+        imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.backend.port }}
+        env:
+        - name: NODE_ENV
+          value: {{ .Values.backend.env.NODE_ENV }}
+        - name: LOG_LEVEL
+          value: {{ .Values.backend.env.LOG_LEVEL }}
+        - name: PORT
+          value: "{{ .Values.backend.port }}"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: database-url
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: redis-url
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: jwt-secret
+        resources:
+          requests:
+            memory: {{ .Values.backend.resources.requests.memory }}
+            cpu: {{ .Values.backend.resources.requests.cpu }}
+          limits:
+            memory: {{ .Values.backend.resources.limits.memory }}
+            cpu: {{ .Values.backend.resources.limits.cpu }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pms-backend
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-backend
+spec:
+  ports:
+  - port: {{ .Values.backend.port }}
+    targetPort: {{ .Values.backend.port }}
+    protocol: TCP
+  selector:
+    app: pms-backend
+  type: ClusterIP
+{{- end }}

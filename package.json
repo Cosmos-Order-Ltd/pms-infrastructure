@@ -1,0 +1,44 @@
+{
+  "name": "pms-infrastructure",
+  "version": "1.0.0",
+  "description": "PMS Infrastructure - Kubernetes, Helm, Docker, and deployment configurations",
+  "main": "index.js",
+  "scripts": {
+    "deploy:k8s": "kubectl apply -f k8s/",
+    "deploy:helm": "helm install pms ./helm/pms-chart",
+    "deploy:helm:upgrade": "helm upgrade pms ./helm/pms-chart",
+    "deploy:docker:build": "docker-compose -f docker/docker-compose.yml build",
+    "deploy:docker:up": "docker-compose -f docker/docker-compose.yml up -d",
+    "deploy:docker:down": "docker-compose -f docker/docker-compose.yml down",
+    "lint:yaml": "yamllint k8s/ helm/",
+    "lint:helm": "helm lint helm/pms-chart",
+    "validate:k8s": "kubectl apply --dry-run=client -f k8s/",
+    "test:helm": "helm template pms ./helm/pms-chart --debug",
+    "clean": "kubectl delete -f k8s/ || true",
+    "logs": "kubectl logs -l app.kubernetes.io/name=pms",
+    "status": "kubectl get pods,services,deployments -l app.kubernetes.io/name=pms"
+  },
+  "devDependencies": {
+    "yaml-lint": "^1.7.0"
+  },
+  "engines": {
+    "kubectl": ">=1.25.0",
+    "helm": ">=3.10.0",
+    "docker": ">=20.10.0"
+  },
+  "keywords": [
+    "kubernetes",
+    "helm",
+    "docker",
+    "infrastructure",
+    "pms",
+    "microservices",
+    "deployment"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/charilaouc/pms-infrastructure.git"
+  },
+  "author": "PMS Team",
+  "license": "Private"
+}

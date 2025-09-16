@@ -1,0 +1,182 @@
+# Local Development Configuration
+# Optimized for k3s or local Kubernetes development
+
+global:
+  imageRegistry: "ghcr.io"
+  environment: "development"
+  namespace: "pms-platform"
+
+# Backend Services Configuration
+backend:
+  enabled: true
+  image:
+    repository: node
+    tag: "18-alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 5000
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  env:
+    NODE_ENV: "development"
+    LOG_LEVEL: "debug"
+
+core:
+  enabled: true
+  image:
+    repository: node
+    tag: "18-alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 3000
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "300m"
+
+gateway:
+  enabled: true
+  image:
+    repository: node
+    tag: "18-alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "300m"
+
+monitoring:
+  enabled: true
+  image:
+    repository: node
+    tag: "18-alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 9090
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "50m"
+    limits:
+      memory: "256Mi"
+      cpu: "200m"
+
+# Frontend Applications Configuration
+admin:
+  enabled: true
+  image:
+    repository: nginx
+    tag: "alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 80
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "300m"
+
+guest:
+  enabled: true
+  image:
+    repository: nginx
+    tag: "alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 80
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "300m"
+
+staff:
+  enabled: true
+  image:
+    repository: nginx
+    tag: "alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 80
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "300m"
+
+marketplace:
+  enabled: true
+  image:
+    repository: nginx
+    tag: "alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 80
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "300m"
+
+# Database Configuration (Local)
+database:
+  enabled: false  # Using external PostgreSQL deployed separately
+  type: "postgresql"
+
+# Ingress Configuration (Enabled for Custom Domains)
+ingress:
+  enabled: true  # Use custom domains with nginx-ingress
+
+# Monitoring Configuration
+prometheus:
+  enabled: false  # Optional for local development
+
+grafana:
+  enabled: false  # Optional for local development
+
+# Autoscaling (Disabled for Local)
+autoscaling:
+  enabled: false
+
+# Security Configuration
+networkPolicy:
+  enabled: false  # Disabled for easier local development
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# Node Selection (None for local)
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Development Settings
+development:
+  hotReload: true
+  debugMode: true
+  seedDatabase: true

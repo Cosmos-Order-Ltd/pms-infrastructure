@@ -1,0 +1,32 @@
+apiVersion: v2
+name: pms-chart
+description: A Helm chart for PMS Microservices Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+
+home: https://github.com/charilaouc/pms-infrastructure
+sources:
+  - https://github.com/charilaouc/pms-backend
+  - https://github.com/charilaouc/pms-core
+  - https://github.com/charilaouc/pms-gateway
+  - https://github.com/charilaouc/pms-monitoring
+  - https://github.com/charilaouc/pms-admin
+  - https://github.com/charilaouc/pms-guest
+  - https://github.com/charilaouc/pms-staff
+  - https://github.com/charilaouc/pms-marketplace
+
+maintainers:
+  - name: PMS Team
+    email: team@pms.com
+
+keywords:
+  - pms
+  - microservices
+  - property-management
+  - hospitality
+  - kubernetes
+
+annotations:
+  category: Application
+  licenses: Private

@@ -1,0 +1,315 @@
+# Production Configuration
+# Optimized for cloud Kubernetes deployments (EKS, GKE, AKS)
+
+global:
+  imageRegistry: "ghcr.io"
+  environment: "production"
+  namespace: "pms-platform"
+
+# Backend Services Configuration
+backend:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-backend
+    tag: "latest"  # Use specific tags in production
+    pullPolicy: IfNotPresent
+  replicas: 3
+  port: 5000
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+  env:
+    NODE_ENV: "production"
+    LOG_LEVEL: "info"
+
+core:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-core
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 2
+  port: 3000
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "150m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+gateway:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/api-gateway
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 2
+  port: 8080
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "150m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+monitoring:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/monitoring
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 9090
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "300m"
+
+# Frontend Applications Configuration
+admin:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-admin
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 2
+  port: 3010
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+guest:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-guest
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 3  # Higher traffic expected
+  port: 3011
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+staff:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-staff
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 2
+  port: 3012
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+marketplace:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-marketplace
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  replicas: 3  # Higher traffic expected
+  port: 3013
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# Database Configuration (External Managed)
+database:
+  enabled: false  # Use managed database services
+  type: "postgresql"
+  external:
+    # Configure your managed database connection
+    host: "your-rds-endpoint.amazonaws.com"  # Replace with your DB host
+    port: 5432
+    database: "pms"
+    # Credentials should be in secrets
+
+# Redis Configuration (External Managed)
+redis:
+  enabled: false  # Use managed Redis services
+  external:
+    host: "your-elasticache-endpoint.amazonaws.com"  # Replace with your Redis host
+    port: 6379
+
+# Ingress Configuration (Production)
+ingress:
+  enabled: true
+  className: "nginx"  # or "alb" for AWS ALB
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+  hosts:
+    - host: api.yourpms.com  # Replace with your domain
+      paths:
+        - path: /
+          pathType: Prefix
+          service: api-gateway
+    - host: admin.yourpms.com  # Replace with your domain
+      paths:
+        - path: /
+          pathType: Prefix
+          service: pms-admin
+    - host: guest.yourpms.com  # Replace with your domain
+      paths:
+        - path: /
+          pathType: Prefix
+          service: pms-guest
+    - host: staff.yourpms.com  # Replace with your domain
+      paths:
+        - path: /
+          pathType: Prefix
+          service: pms-staff
+    - host: marketplace.yourpms.com  # Replace with your domain
+      paths:
+        - path: /
+          pathType: Prefix
+          service: pms-marketplace
+  tls:
+    - secretName: pms-tls
+      hosts:
+        - api.yourpms.com
+        - admin.yourpms.com
+        - guest.yourpms.com
+        - staff.yourpms.com
+        - marketplace.yourpms.com
+
+# Monitoring Configuration (Production)
+prometheus:
+  enabled: true
+  retention: "30d"
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+grafana:
+  enabled: true
+  adminPassword: ""  # Set in secrets
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "200m"
+
+# Autoscaling Configuration (Production)
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# Security Configuration (Production)
+networkPolicy:
+  enabled: true
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: "pms-serviceaccount"
+
+# Pod Disruption Budgets
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Security Context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 2000
+
+# Node Selection (Production)
+nodeSelector:
+  kubernetes.io/os: linux
+
+tolerations: []
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - pms
+        topologyKey: kubernetes.io/hostname
+
+# Production Settings
+production:
+  # Health checks
+  healthCheck:
+    enabled: true
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  # Readiness probes
+  readinessProbe:
+    enabled: true
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+  # Liveness probes
+  livenessProbe:
+    enabled: true
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 10
+    failureThreshold: 3
+
+  # Resource quotas
+  resourceQuota:
+    enabled: true
+    hard:
+      requests.cpu: "10"
+      requests.memory: "20Gi"
+      limits.cpu: "20"
+      limits.memory: "40Gi"
+      persistentvolumeclaims: "10"
+
+  # Backup configuration
+  backup:
+    enabled: true
+    schedule: "0 2 * * *"  # Daily at 2 AM
+    retention: "30d"

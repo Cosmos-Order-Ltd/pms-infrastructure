@@ -1,0 +1,203 @@
+{{- if .Values.admin.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pms-admin
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-admin
+    app.kubernetes.io/name: pms
+spec:
+  replicas: {{ .Values.admin.replicas }}
+  selector:
+    matchLabels:
+      app: pms-admin
+  template:
+    metadata:
+      labels:
+        app: pms-admin
+    spec:
+      containers:
+      - name: pms-admin
+        image: {{ .Values.admin.image.repository }}:{{ .Values.admin.image.tag }}
+        imagePullPolicy: {{ .Values.admin.image.pullPolicy }}
+        command: ["sh", "-c", "echo '<h1>PMS Admin Dashboard</h1><p>Service: pms-admin</p><p>Port: {{ .Values.admin.port }}</p><p>Status: Running</p>' > /usr/share/nginx/html/index.html && nginx -g 'daemon off;'"]
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: {{ .Values.admin.resources.requests.memory }}
+            cpu: {{ .Values.admin.resources.requests.cpu }}
+          limits:
+            memory: {{ .Values.admin.resources.limits.memory }}
+            cpu: {{ .Values.admin.resources.limits.cpu }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pms-admin
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-admin
+spec:
+  ports:
+  - port: {{ .Values.admin.port }}
+    targetPort: {{ .Values.admin.port }}
+    protocol: TCP
+  selector:
+    app: pms-admin
+  type: ClusterIP
+{{- end }}
+---
+{{- if .Values.guest.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pms-guest
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-guest
+    app.kubernetes.io/name: pms
+spec:
+  replicas: {{ .Values.guest.replicas }}
+  selector:
+    matchLabels:
+      app: pms-guest
+  template:
+    metadata:
+      labels:
+        app: pms-guest
+    spec:
+      containers:
+      - name: pms-guest
+        image: {{ .Values.guest.image.repository }}:{{ .Values.guest.image.tag }}
+        imagePullPolicy: {{ .Values.guest.image.pullPolicy }}
+        command: ["sh", "-c", "echo '<h1>PMS Guest Portal</h1><p>Service: pms-guest</p><p>Port: {{ .Values.guest.port }}</p><p>Status: Running</p>' > /usr/share/nginx/html/index.html && nginx -g 'daemon off;'"]
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: {{ .Values.guest.resources.requests.memory }}
+            cpu: {{ .Values.guest.resources.requests.cpu }}
+          limits:
+            memory: {{ .Values.guest.resources.limits.memory }}
+            cpu: {{ .Values.guest.resources.limits.cpu }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pms-guest
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-guest
+spec:
+  ports:
+  - port: {{ .Values.guest.port }}
+    targetPort: {{ .Values.guest.port }}
+    protocol: TCP
+  selector:
+    app: pms-guest
+  type: ClusterIP
+{{- end }}
+---
+{{- if .Values.staff.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pms-staff
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-staff
+    app.kubernetes.io/name: pms
+spec:
+  replicas: {{ .Values.staff.replicas }}
+  selector:
+    matchLabels:
+      app: pms-staff
+  template:
+    metadata:
+      labels:
+        app: pms-staff
+    spec:
+      containers:
+      - name: pms-staff
+        image: {{ .Values.staff.image.repository }}:{{ .Values.staff.image.tag }}
+        imagePullPolicy: {{ .Values.staff.image.pullPolicy }}
+        command: ["sh", "-c", "echo '<h1>PMS Staff App</h1><p>Service: pms-staff</p><p>Port: {{ .Values.staff.port }}</p><p>Status: Running</p>' > /usr/share/nginx/html/index.html && nginx -g 'daemon off;'"]
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: {{ .Values.staff.resources.requests.memory }}
+            cpu: {{ .Values.staff.resources.requests.cpu }}
+          limits:
+            memory: {{ .Values.staff.resources.limits.memory }}
+            cpu: {{ .Values.staff.resources.limits.cpu }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pms-staff
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-staff
+spec:
+  ports:
+  - port: {{ .Values.staff.port }}
+    targetPort: {{ .Values.staff.port }}
+    protocol: TCP
+  selector:
+    app: pms-staff
+  type: ClusterIP
+{{- end }}
+---
+{{- if .Values.marketplace.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pms-marketplace
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-marketplace
+    app.kubernetes.io/name: pms
+spec:
+  replicas: {{ .Values.marketplace.replicas }}
+  selector:
+    matchLabels:
+      app: pms-marketplace
+  template:
+    metadata:
+      labels:
+        app: pms-marketplace
+    spec:
+      containers:
+      - name: pms-marketplace
+        image: {{ .Values.marketplace.image.repository }}:{{ .Values.marketplace.image.tag }}
+        imagePullPolicy: {{ .Values.marketplace.image.pullPolicy }}
+        command: ["sh", "-c", "echo '<h1>PMS Marketplace</h1><p>Service: pms-marketplace</p><p>Port: {{ .Values.marketplace.port }}</p><p>Status: Running</p>' > /usr/share/nginx/html/index.html && nginx -g 'daemon off;'"]
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: {{ .Values.marketplace.resources.requests.memory }}
+            cpu: {{ .Values.marketplace.resources.requests.cpu }}
+          limits:
+            memory: {{ .Values.marketplace.resources.limits.memory }}
+            cpu: {{ .Values.marketplace.resources.limits.cpu }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pms-marketplace
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-marketplace
+spec:
+  ports:
+  - port: {{ .Values.marketplace.port }}
+    targetPort: {{ .Values.marketplace.port }}
+    protocol: TCP
+  selector:
+    app: pms-marketplace
+  type: ClusterIP
+{{- end }}

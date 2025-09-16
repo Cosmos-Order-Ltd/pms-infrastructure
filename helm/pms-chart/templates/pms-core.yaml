@@ -1,0 +1,70 @@
+{{- if .Values.core.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pms-core
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-core
+    app.kubernetes.io/name: pms
+spec:
+  replicas: {{ .Values.core.replicas }}
+  selector:
+    matchLabels:
+      app: pms-core
+  template:
+    metadata:
+      labels:
+        app: pms-core
+    spec:
+      containers:
+      - name: pms-core
+        image: {{ .Values.core.image.repository }}:{{ .Values.core.image.tag }}
+        command: ["node", "-e", "const http = require('http'); const server = http.createServer((req, res) => { res.writeHead(200, {'Content-Type': 'application/json'}); res.end(JSON.stringify({service: 'pms-core', status: 'running', port: {{ .Values.core.port }}, timestamp: new Date().toISOString()})); }); server.listen({{ .Values.core.port }}, () => console.log('Core service running on port {{ .Values.core.port }}'));"]
+        imagePullPolicy: {{ .Values.core.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.core.port }}
+        env:
+        - name: NODE_ENV
+          value: "development"
+        - name: PORT
+          value: "{{ .Values.core.port }}"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: database-url
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: redis-url
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: jwt-secret
+        resources:
+          requests:
+            memory: {{ .Values.core.resources.requests.memory }}
+            cpu: {{ .Values.core.resources.requests.cpu }}
+          limits:
+            memory: {{ .Values.core.resources.limits.memory }}
+            cpu: {{ .Values.core.resources.limits.cpu }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pms-core
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: pms-core
+spec:
+  ports:
+  - port: {{ .Values.core.port }}
+    targetPort: {{ .Values.core.port }}
+    protocol: TCP
+  selector:
+    app: pms-core
+  type: ClusterIP
+{{- end }}

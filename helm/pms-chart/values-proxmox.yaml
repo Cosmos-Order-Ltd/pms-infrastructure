@@ -1,0 +1,379 @@
+# Proxmox Configuration for PMS Platform
+# Optimized for single-node k3s deployment on Proxmox
+
+global:
+  imageRegistry: "localhost:32000"  # Local registry
+  environment: "proxmox"
+  namespace: "pms-platform"
+  domain: "pms.local"  # Configure in /etc/hosts
+  organization: "cosmos-order-ltd"
+
+# Resource allocation optimized for Proxmox single-node
+resources:
+  # Conservative settings for single-node deployment
+  small:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "200m"
+
+  medium:
+    requests:
+      memory: "256Mi"
+      cpu: "200m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+  large:
+    requests:
+      memory: "512Mi"
+      cpu: "300m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+# Backend Services Configuration
+backend:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-backend
+    tag: "latest"
+    pullPolicy: Always  # Always pull from local registry
+  replicas: 1  # Single replica for Proxmox
+  port: 5000
+  resources: medium
+  env:
+    NODE_ENV: "production"
+    LOG_LEVEL: "info"
+    DATABASE_URL: "postgresql://pms:pms123@postgres:5432/pms"
+    REDIS_URL: "redis://redis:6379"
+
+core:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-core
+    tag: "latest"
+    pullPolicy: Always
+  replicas: 1
+  port: 3000
+  resources: small
+
+gateway:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/api-gateway
+    tag: "latest"
+    pullPolicy: Always
+  replicas: 1
+  port: 8080
+  service:
+    type: ClusterIP
+  resources: small
+
+monitoring:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/monitoring
+    tag: "latest"
+    pullPolicy: Always
+  replicas: 1
+  port: 9090
+  resources: small
+
+# Frontend Applications Configuration
+admin:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-admin
+    tag: "latest"
+    pullPolicy: Always
+  replicas: 1
+  port: 3010
+  resources: medium
+  env:
+    NEXT_PUBLIC_API_URL: "http://api.pms.local"
+
+guest:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-guest
+    tag: "latest"
+    pullPolicy: Always
+  replicas: 1
+  port: 3011
+  resources: medium
+  env:
+    NEXT_PUBLIC_API_URL: "http://api.pms.local"
+
+staff:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-staff
+    tag: "latest"
+    pullPolicy: Always
+  replicas: 1
+  port: 3012
+  resources: medium
+  env:
+    NEXT_PUBLIC_API_URL: "http://api.pms.local"
+
+marketplace:
+  enabled: true
+  image:
+    repository: cosmos-order-ltd/pms-marketplace
+    tag: "latest"
+    pullPolicy: Always
+  replicas: 1
+  port: 3013
+  resources: medium
+  env:
+    NEXT_PUBLIC_API_URL: "http://api.pms.local"
+
+# Database Configuration (In-cluster)
+database:
+  enabled: true
+  type: "postgresql"
+  image: postgres:15-alpine
+  storage: 20Gi
+  storageClass: "local-path"
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+  env:
+    POSTGRES_DB: "pms"
+    POSTGRES_USER: "pms"
+    POSTGRES_PASSWORD: "pms123"  # Change in production
+  persistence:
+    enabled: true
+    size: 20Gi
+
+# Redis Configuration (In-cluster)
+redis:
+  enabled: true
+  image: redis:7-alpine
+  storage: 5Gi
+  storageClass: "local-path"
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "200m"
+  persistence:
+    enabled: true
+    size: 5Gi
+
+# Ingress Configuration (Traefik)
+ingress:
+  enabled: true
+  className: "traefik"
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: default-redirect-https@kubernetescrd
+  hosts:
+    - host: api.pms.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: api-gateway
+    - host: admin.pms.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: pms-admin
+    - host: guest.pms.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: pms-guest
+    - host: staff.pms.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: pms-staff
+    - host: marketplace.pms.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: pms-marketplace
+
+# HTTPS Redirect Middleware
+httpsRedirect:
+  enabled: true
+
+# TLS Configuration (Optional - for development use HTTP)
+tls:
+  enabled: false  # Set to true for production with real certificates
+  issuer: "letsencrypt-staging"  # Use letsencrypt-prod for production
+
+# Monitoring Configuration (Lightweight for Proxmox)
+prometheus:
+  enabled: false  # Use the kube-prometheus-stack installed separately
+
+grafana:
+  enabled: false  # Use the kube-prometheus-stack installed separately
+
+# Autoscaling (Disabled for single-node)
+autoscaling:
+  enabled: false
+
+# Security Configuration
+networkPolicy:
+  enabled: true
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: "pms-serviceaccount"
+
+# Pod Disruption Budgets (Disabled for single-node)
+podDisruptionBudget:
+  enabled: false
+
+# Security Context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 2000
+
+# Node Selection (Optional)
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Storage Configuration
+storage:
+  # Default storage class for all persistent volumes
+  defaultStorageClass: "local-path"
+
+  # Backup storage (local path on Proxmox host)
+  backup:
+    enabled: true
+    path: "/opt/pms-backups"
+    size: "100Gi"
+
+# Backup Configuration
+backup:
+  enabled: true
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  retention: "7d"  # Keep 7 days of backups
+  storage:
+    size: "50Gi"
+    storageClass: "local-path"
+
+# Development Settings for Proxmox
+development:
+  # Enable debug logging
+  debug: true
+
+  # Hot reload for development
+  hotReload: false
+
+  # Expose NodePort services for easy access
+  nodePort:
+    enabled: true
+    range: "30000-30100"
+
+# Health Check Configuration
+healthCheck:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# Readiness Probe Configuration
+readinessProbe:
+  enabled: true
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# Liveness Probe Configuration
+livenessProbe:
+  enabled: true
+  initialDelaySeconds: 60
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 3
+
+# Resource Quotas (Conservative for single-node)
+resourceQuota:
+  enabled: true
+  hard:
+    requests.cpu: "4"      # 4 cores total
+    requests.memory: "8Gi"  # 8GB total
+    limits.cpu: "8"        # 8 cores max
+    limits.memory: "16Gi"  # 16GB max
+    persistentvolumeclaims: "20"
+
+# Proxmox-specific configurations
+proxmox:
+  # VM/Container details
+  vmId: 200
+  vmName: "pms-k8s"
+
+  # Network configuration
+  network:
+    ip: "192.168.1.100"
+    gateway: "192.168.1.1"
+    dns: "8.8.8.8,1.1.1.1"
+
+  # Local registry configuration
+  registry:
+    enabled: true
+    url: "localhost:32000"
+    insecure: true
+
+  # Backup configuration
+  backup:
+    proxmoxBackup: true
+    schedule: "0 3 * * *"  # Daily at 3 AM
+    retention: 7  # Keep 7 snapshots
+
+  # Resource monitoring
+  monitoring:
+    nodeExporter: true
+    cadvisor: true
+    kubeStateMetrics: true
+
+# Environment-specific overrides
+environments:
+  development:
+    replicas: 1
+    resources: small
+    persistence: false
+
+  testing:
+    replicas: 1
+    resources: medium
+    persistence: true
+
+  production:
+    replicas: 2
+    resources: large
+    persistence: true
+    backup: true
+
+# Add hosts configuration for local development
+hosts:
+  - ip: "192.168.1.100"  # Update with your Proxmox VM IP
+    hostnames:
+      - "api.pms.local"
+      - "admin.pms.local"
+      - "guest.pms.local"
+      - "staff.pms.local"
+      - "marketplace.pms.local"
+      - "grafana.local"
+      - "traefik.local"

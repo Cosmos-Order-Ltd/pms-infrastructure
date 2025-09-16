@@ -1,0 +1,70 @@
+{{- if .Values.gateway.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: api-gateway
+    app.kubernetes.io/name: pms
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+      - name: api-gateway
+        image: {{ .Values.gateway.image.repository }}:{{ .Values.gateway.image.tag }}
+        command: ["node", "-e", "const http = require('http'); const server = http.createServer((req, res) => { res.writeHead(200, {'Content-Type': 'application/json'}); res.end(JSON.stringify({service: 'api-gateway', status: 'running', port: {{ .Values.gateway.port }}, timestamp: new Date().toISOString()})); }); server.listen({{ .Values.gateway.port }}, () => console.log('API Gateway running on port {{ .Values.gateway.port }}'));"]
+        imagePullPolicy: {{ .Values.gateway.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.gateway.port }}
+        env:
+        - name: NODE_ENV
+          value: "development"
+        - name: PORT
+          value: "{{ .Values.gateway.port }}"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: database-url
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: redis-url
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: pms-secrets
+              key: jwt-secret
+        resources:
+          requests:
+            memory: {{ .Values.gateway.resources.requests.memory }}
+            cpu: {{ .Values.gateway.resources.requests.cpu }}
+          limits:
+            memory: {{ .Values.gateway.resources.limits.memory }}
+            cpu: {{ .Values.gateway.resources.limits.cpu }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: api-gateway
+spec:
+  ports:
+  - port: {{ .Values.gateway.port }}
+    targetPort: {{ .Values.gateway.port }}
+    protocol: TCP
+  selector:
+    app: api-gateway
+  type: {{ .Values.gateway.service.type }}
+{{- end }}
